@@ -1,0 +1,268 @@
+import React, { useState, useEffect } from 'react';
+import { RotateCcw, Trophy } from 'lucide-react';
+
+const WordleEspanol = () => {
+  const palabrasPorDificultad = {
+    facil: ['CASA', 'GATO', 'MESA', 'SOLA', 'ROJO', 'AZUL', 'PELO', 'VIDA', 'ALMA', 'CAJA'],
+    normal: ['PERRO', 'LIBRO', 'PLAYA', 'MUNDO', 'CAMPO', 'CIELO', 'VERDE', 'FUEGO', 'TIERRA', 'AMIGO'],
+    dificil: ['VENTANA', 'CAMINO', 'TIEMPO', 'SILENCIO', 'PUERTA', 'NOCHE', 'CIUDAD', 'FLOR', 'ESPEJO', 'ARBOL'],
+    extremo: ['MARIPOSA', 'VENTILADOR', 'CORAZON', 'ESCALERA', 'MONTANA', 'UNIVERSO', 'COMPUTADORA', 'ELEFANTE', 'PRIMAVERA']
+  };
+
+  const [dificultad, setDificultad] = useState('normal');
+  const [palabra, setPalabra] = useState('');
+  const [intentos, setIntentos] = useState([]);
+  const [intentoActual, setIntentoActual] = useState('');
+  const [juegoTerminado, setJuegoTerminado] = useState(false);
+  const [ganado, setGanado] = useState(false);
+  const [maxIntentos, setMaxIntentos] = useState(6);
+
+  const longitudPorDificultad = {
+    facil: 4,
+    normal: 5,
+    dificil: 6,
+    extremo: [7, 8, 9]
+  };
+
+  useEffect(() => {
+    iniciarJuego();
+  }, [dificultad]);
+
+  useEffect(() => {
+    const manejarTeclaPresionada = (e) => {
+      if (juegoTerminado) return;
+      
+      const tecla = e.key.toUpperCase();
+      
+      if (tecla === 'ENTER') {
+        enviarIntento();
+      } else if (tecla === 'BACKSPACE') {
+        borrarLetra();
+      } else if (/^[A-ZÑ]$/.test(tecla) && intentoActual.length < palabra.length) {
+        manejarTecla(tecla);
+      }
+    };
+
+    window.addEventListener('keydown', manejarTeclaPresionada);
+    return () => window.removeEventListener('keydown', manejarTeclaPresionada);
+  }, [intentoActual, juegoTerminado, palabra]);
+
+  const iniciarJuego = () => {
+    const palabrasDisponibles = palabrasPorDificultad[dificultad];
+    const palabraAleatoria = palabrasDisponibles[Math.floor(Math.random() * palabrasDisponibles.length)];
+    setPalabra(palabraAleatoria);
+    setIntentos([]);
+    setIntentoActual('');
+    setJuegoTerminado(false);
+    setGanado(false);
+    setMaxIntentos(dificultad === 'extremo' ? 8 : 6);
+  };
+
+  const manejarTecla = (letra) => {
+    if (juegoTerminado || intentoActual.length >= palabra.length) return;
+    setIntentoActual(intentoActual + letra);
+  };
+
+  const borrarLetra = () => {
+    setIntentoActual(intentoActual.slice(0, -1));
+  };
+
+  const enviarIntento = () => {
+    if (intentoActual.length !== palabra.length) {
+      alert(`La palabra debe tener ${palabra.length} letras`);
+      return;
+    }
+
+    const nuevoIntento = intentoActual.toUpperCase();
+    const nuevosIntentos = [...intentos, nuevoIntento];
+    setIntentos(nuevosIntentos);
+    setIntentoActual('');
+
+    if (nuevoIntento === palabra) {
+      setJuegoTerminado(true);
+      setGanado(true);
+    } else if (nuevosIntentos.length >= maxIntentos) {
+      setJuegoTerminado(true);
+    }
+  };
+
+  const obtenerColorCelda = (letra, indice, intento) => {
+    if (!intento) return 'bg-gray-700 border-gray-600';
+    
+    const palabraArray = palabra.split('');
+    const intentoArray = intento.split('');
+    
+    if (intentoArray[indice] === palabraArray[indice]) {
+      return 'bg-green-600 border-green-600';
+    }
+    
+    // Contar cuántas veces aparece la letra en la palabra
+    const letraActual = intentoArray[indice];
+    let contadorPalabraReal = 0;
+    let contadorVerdesYAmarillos = 0;
+    
+    // Contar letras en palabra real
+    for (let i = 0; i < palabraArray.length; i++) {
+      if (palabraArray[i] === letraActual) contadorPalabraReal++;
+    }
+    
+    // Contar verdes ya usados antes de esta posición
+    for (let i = 0; i < intentoArray.length; i++) {
+      if (intentoArray[i] === letraActual && palabraArray[i] === letraActual) {
+        contadorVerdesYAmarillos++;
+      }
+    }
+    
+    // Si ya usamos todas las ocurrencias de esta letra en verdes, no marcar amarillo
+    if (contadorVerdesYAmarillos >= contadorPalabraReal) {
+      return 'bg-gray-600 border-gray-600';
+    }
+    
+    // Contar amarillos ya usados antes de esta posición
+    for (let i = 0; i < indice; i++) {
+      if (intentoArray[i] === letraActual && palabraArray[i] !== letraActual && palabraArray.includes(letraActual)) {
+        contadorVerdesYAmarillos++;
+      }
+    }
+    
+    if (palabraArray.includes(letraActual) && contadorVerdesYAmarillos < contadorPalabraReal) {
+      return 'bg-yellow-600 border-yellow-600';
+    }
+    
+    return 'bg-gray-600 border-gray-600';
+  };
+
+  const teclado = [
+    ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+    ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Ñ'],
+    ['ENTER', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', '←']
+  ];
+
+  const obtenerColorTecla = (letra) => {
+    for (const intento of intentos) {
+      const intentoArray = intento.split('');
+      const palabraArray = palabra.split('');
+      
+      for (let i = 0; i < intentoArray.length; i++) {
+        if (intentoArray[i] === letra) {
+          if (intentoArray[i] === palabraArray[i]) {
+            return 'bg-green-600 hover:bg-green-700';
+          }
+          if (palabraArray.includes(letra)) {
+            return 'bg-yellow-600 hover:bg-yellow-700';
+          }
+          return 'bg-gray-600 hover:bg-gray-700';
+        }
+      }
+    }
+    return 'bg-gray-500 hover:bg-gray-600';
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-900 text-white p-4 flex flex-col items-center">
+      <div className="w-full max-w-2xl">
+        <h1 className="text-4xl font-bold text-center mb-6 text-green-400">Descubre la Palabra</h1>
+        
+        <div className="flex gap-2 mb-6 justify-center flex-wrap">
+          {['facil', 'normal', 'dificil', 'extremo'].map((diff) => (
+            <button
+              key={diff}
+              onClick={() => setDificultad(diff)}
+              className={`px-4 py-2 rounded-lg font-semibold transition ${
+                dificultad === diff
+                  ? 'bg-green-600 text-white'
+                  : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+              }`}
+            >
+              {diff.charAt(0).toUpperCase() + diff.slice(1)}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-col items-center gap-2 mb-6">
+          {Array.from({ length: maxIntentos }).map((_, i) => (
+            <div key={i} className="flex gap-2">
+              {Array.from({ length: palabra.length }).map((_, j) => {
+                const intento = intentos[i];
+                const esFilaActual = i === intentos.length && !juegoTerminado;
+                const letra = esFilaActual ? intentoActual[j] : intento?.[j];
+                
+                return (
+                  <div
+                    key={j}
+                    className={`w-14 h-14 border-2 rounded flex items-center justify-center text-2xl font-bold transition-all ${
+                      intento
+                        ? obtenerColorCelda(letra, j, intento)
+                        : esFilaActual && letra
+                        ? 'bg-gray-700 border-gray-500 scale-105'
+                        : 'bg-gray-800 border-gray-700'
+                    }`}
+                  >
+                    {letra || ''}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+
+        {juegoTerminado && (
+          <div className="bg-gray-800 rounded-lg p-6 mb-6 text-center">
+            {ganado ? (
+              <div>
+                <Trophy className="w-16 h-16 text-yellow-400 mx-auto mb-3" />
+                <h2 className="text-2xl font-bold text-green-400 mb-2">¡Ganaste!</h2>
+                <p className="text-gray-300">Encontraste la palabra en {intentos.length} intentos</p>
+              </div>
+            ) : (
+              <div>
+                <h2 className="text-2xl font-bold text-red-400 mb-2">Juego terminado</h2>
+                <p className="text-gray-300">La palabra era: <span className="font-bold text-green-400">{palabra}</span></p>
+              </div>
+            )}
+            <button
+              onClick={iniciarJuego}
+              className="mt-4 bg-green-600 hover:bg-green-700 px-6 py-2 rounded-lg font-semibold flex items-center gap-2 mx-auto"
+            >
+              <RotateCcw size={20} />
+              Nuevo Juego
+            </button>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-2 items-center">
+          {teclado.map((fila, i) => (
+            <div key={i} className="flex gap-1">
+              {fila.map((tecla) => (
+                <button
+                  key={tecla}
+                  onClick={() => {
+                    if (tecla === 'ENTER') enviarIntento();
+                    else if (tecla === '←') borrarLetra();
+                    else manejarTecla(tecla);
+                  }}
+                  disabled={juegoTerminado}
+                  className={`px-3 py-4 rounded font-semibold transition ${
+                    tecla === 'ENTER' || tecla === '←'
+                      ? 'bg-blue-600 hover:bg-blue-700 px-5'
+                      : obtenerColorTecla(tecla)
+                  } ${juegoTerminado ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  {tecla}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-6 text-center text-gray-400 text-sm">
+          <p>🟩 Letra correcta en posición correcta</p>
+          <p>🟨 Letra correcta en posición incorrecta</p>
+          <p>⬛ Letra no está en la palabra</p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default WordleEspanol;
